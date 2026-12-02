@@ -14,7 +14,8 @@ These rules are deliberately simple and auditable. They are not validated as pro
 
 - Risk sizing uses equity, broker tick-size/value and volume constraints. Volume is rounded down. If the broker minimum volume would exceed the requested risk, the trade is skipped.
 - Daily lock checks account-wide equity drawdown relative to an inferred broker-server-day opening balance. It blocks **new entries**; it does not close positions.
-- One position per EA magic number and symbol.
+- One position per EA magic number and symbol. To trade multiple gold quote-currency streams, run one instance per symbol chart; each instance applies its risk percentage independently, so simultaneous positions can stack total exposure.
+- The default empty `InpSymbol` uses the chart symbol. Symbol names must contain `XAU` or `GOLD`; broker suffixes/prefixes must match exactly.
 - Spread ceiling is expressed in broker points, so calibrate it using the target symbol's point size and live/demo spread.
 - Session inputs use broker server time, not UTC or local time. Equal start/end means the time filter is disabled.
 - Demo accounts and Strategy Tester are permitted. Real accounts are denied unless `InpAllowLiveTrading=true` and `InpLiveConfirmation` exactly matches `I UNDERSTAND THE RISK`.

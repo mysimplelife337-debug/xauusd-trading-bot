@@ -12,7 +12,7 @@
 
 CTrade trade;
 
-input string          InpSymbol                = "XAUUSD"; // Empty uses chart symbol
+input string          InpSymbol                = ""; // Empty uses the chart's gold symbol
 input ENUM_TIMEFRAMES InpTimeframe             = PERIOD_H1;
 input int             InpFastEMA               = 20;
 input int             InpSlowEMA               = 50;
@@ -44,6 +44,12 @@ int OnInit()
    trade_symbol = InpSymbol;
    if(StringLen(trade_symbol) == 0)
       trade_symbol = _Symbol;
+
+   if(!IsGoldSymbol(trade_symbol))
+   {
+      Print("GoldBot requires a gold symbol containing XAU or GOLD: ", trade_symbol);
+      return INIT_PARAMETERS_INCORRECT;
+   }
 
    if(InpFastEMA <= 0 || InpSlowEMA <= InpFastEMA ||
       InpRSIPeriod <= 0 || InpATRPeriod <= 0 ||
@@ -92,6 +98,14 @@ void OnDeinit(const int reason)
    if(slow_ema_handle != INVALID_HANDLE) IndicatorRelease(slow_ema_handle);
    if(rsi_handle != INVALID_HANDLE) IndicatorRelease(rsi_handle);
    if(atr_handle != INVALID_HANDLE) IndicatorRelease(atr_handle);
+}
+
+bool IsGoldSymbol(const string symbol)
+{
+   string normalized_symbol = symbol;
+   StringToUpper(normalized_symbol);
+   return StringFind(normalized_symbol, "XAU") >= 0 ||
+          StringFind(normalized_symbol, "GOLD") >= 0;
 }
 
 void OnTick()

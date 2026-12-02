@@ -45,7 +45,9 @@ In MT5 choose **File → Open Data Folder**. The opened folder should contain an
 
 Or use VS Code task **Install GoldBot to MT5**; it prompts for the data-folder path if `MT5_DATA_PATH` is unset. You can set `MT5_DATA_PATH` in the terminal before running it. The script copies the `.mq5` source into `MQL5/Experts/GoldBot/`; MT5/MetaEditor can compile it there.
 
-After installation, in MT5 refresh **Navigator → Expert Advisors**, or restart the terminal. Attach the EA to an H1 chart with the exact broker symbol, or set `InpSymbol` to that symbol. Keep the terminal open on the machine hosting the EA. The iPad client can monitor but does not execute EAs.
+After installation, in MT5 refresh **Navigator → Expert Advisors**, or restart the terminal. Attach the EA to an H1 gold chart. `InpSymbol` is empty by default, so each instance uses its chart's symbol. For multiple gold quote-currency streams, open one H1 chart per symbol and attach a separate EA instance to each. Symbol names must contain `XAU` or `GOLD`; explicit broker suffixes/prefixes must match exactly.
+
+Each instance applies its risk percentage independently. Simultaneous positions across charts can therefore stack total exposure, while the daily loss limit is account-wide. Keep the terminal open on the machine hosting the EA. The iPad client can monitor but does not execute EAs.
 
 ## Strategy Tester
 

@@ -18,13 +18,13 @@ There are no DLLs, API keys, external Python packages, indicators, or downloaded
 
 ## Strategy defaults
 
-- Configurable broker symbol, default `XAUUSD` (examples may include `GOLD`, `XAUUSD.a`, or `XAUEUR`)
+- Uses the attached chart's gold symbol by default; an exact broker symbol can be configured explicitly
 - H1 chart / signal timeframe
 - EMA 20/50 trend filter
 - RSI(14) pullback recovery trigger
 - ATR(14) stop distance × 2; take-profit 1.5R
 - Risk-based sizing, default 0.25% equity per trade
-- One position for this EA and symbol
+- One position per EA instance and symbol; separate chart instances can hold simultaneous positions
 - Daily account-equity drawdown entry lock, default 2%
 - Spread ceiling, default 100 points; server-time session window
 - New-bar signal evaluation
@@ -54,14 +54,14 @@ Strategy choices are transparent starting points, not established edges. Broker 
    .\scripts\install.ps1 -DataPath 'C:\Users\you\AppData\Roaming\MetaQuotes\Terminal\<terminal-id>'
    ```
 
-6. In MT5 select **File → Open Data Folder** to confirm the correct terminal folder. Open **Navigator → Expert Advisors**, refresh, and attach `GoldBot` to the broker’s exact gold-symbol H1 chart.
+6. In MT5 select **File → Open Data Folder** to confirm the correct terminal folder. Open **Navigator → Expert Advisors**, refresh, and attach `GoldBot` to the broker’s exact gold-symbol H1 chart. For multiple gold symbols, attach one instance to each H1 chart.
 7. Keep `InpAllowLiveTrading=false`. Backtest first, then forward-test on demo.
 
 Full instructions and troubleshooting: [`docs/SETUP_VSCODE.md`](docs/SETUP_VSCODE.md).
 
 ## Symbol / quote currency
 
-`InpSymbol` is configurable. `XAUUSD` means gold quoted in US dollars; `XAUEUR` means gold quoted in euros if the broker provides that instrument. Broker suffixes/prefixes must match exactly. To use the chart’s symbol, set `InpSymbol` to an empty string. The strategy is not validated across quote currencies or brokers.
+`InpSymbol` defaults to an empty string, which uses the attached chart's symbol. Attach one EA instance per H1 gold chart to handle multiple quote-currency streams. Symbol names must contain `XAU` or `GOLD`, and explicit broker suffixes/prefixes must match exactly. Each instance sizes risk per trade independently, so simultaneous positions can stack total exposure. The strategy is not validated across quote currencies or brokers.
 
 ## Build and tests
 
