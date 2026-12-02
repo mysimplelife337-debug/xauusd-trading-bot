@@ -36,16 +36,20 @@ $MetaEditorPath = [System.IO.Path]::GetFullPath($MetaEditorPath)
 $log = Join-Path (Split-Path -Parent $Source) 'metaeditor-build.log'
 Write-Host "Compiling: $Source"
 Write-Host "Compiler:  $MetaEditorPath"
-$process = Start-Process -FilePath $MetaEditorPath -ArgumentList @('/compile:"' + $Source + '"', '/log:"' + $log + '"') -Wait -PassThru
+# MetaEditor may return a nonzero process code after a successful compile.
+Start-Process -FilePath $MetaEditorPath -ArgumentList @('/compile:"' + $Source + '"', '/log:"' + $log + '"') -Wait
+$logContent = $null
 if (Test-Path -LiteralPath $log) {
-    Get-Content -LiteralPath $log
+    $logContent = Get-Content -LiteralPath $log -Raw
+    Write-Output $logContent
 } else {
     Write-Warning "MetaEditor did not create the expected log: $log"
 }
 
 $binary = [System.IO.Path]::ChangeExtension($Source, '.ex5')
-if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $binary -PathType Leaf)) {
-    throw "Compilation could not be confirmed. MetaEditor exit code: $($process.ExitCode). Review the MetaEditor log and compile interactively if needed."
+$successfulLog = $logContent -match '(?m)^Result:\s*0 errors,\s*\d+ warnings,'
+if (-not $successfulLog -or -not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+    throw "Compilation could not be confirmed. Review the MetaEditor log and compile interactively if needed."
 }
 Write-Host "Compile output exists: $binary"
-Write-Warning 'Verify the MetaEditor log reports zero errors before using the EA.'
+Write-Host 'MetaEditor log confirms zero compilation errors.'
