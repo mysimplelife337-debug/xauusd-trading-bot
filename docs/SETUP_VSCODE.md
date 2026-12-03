@@ -49,6 +49,10 @@ After installation, in MT5 refresh **Navigator → Expert Advisors**, or restart
 
 Each instance applies its risk percentage independently. Simultaneous positions across charts can therefore stack total exposure, while the daily loss limit is account-wide. Keep the terminal open on the machine hosting the EA. The iPad client can monitor but does not execute EAs.
 
+## Read-only status monitor
+
+The EA writes status-only CSV files to MT5's shared `Common\Files` folder every five seconds. Run `scripts\open-monitor.cmd` to open the Windows monitor. It shows EA attachment/status, account mode, MT5 trade permissions, and positions for each GoldBot instance. It cannot enable Algo Trading, submit orders, or manage positions. If no status appears, install and compile the updated EA, then reattach it to the chart. A "Ready" status only means the EA may evaluate signals; it does not mean a position is open.
+
 ## Strategy Tester
 
 1. In MT5 press **Ctrl+R** to open Strategy Tester.

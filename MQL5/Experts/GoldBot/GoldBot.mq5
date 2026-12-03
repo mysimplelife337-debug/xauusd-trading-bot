@@ -31,6 +31,7 @@ input bool            InpAllowLiveTrading      = false;
 input string          InpLiveConfirmation      = "";
 
 string   trade_symbol;
+string   monitor_filename;
 int      fast_ema_handle = INVALID_HANDLE;
 int      slow_ema_handle = INVALID_HANDLE;
 int      rsi_handle      = INVALID_HANDLE;
@@ -87,6 +88,13 @@ int OnInit()
    trade.SetTypeFillingBySymbol(trade_symbol);
 
    last_bar_time = iTime(trade_symbol, InpTimeframe, 0);
+   monitor_filename = "GoldBotStatus_" + trade_symbol + "_" +
+                      IntegerToString((long)InpMagicNumber) + ".csv";
+   if(!EventSetTimer(5))
+      Print("Cannot start monitor status timer. Error: ", GetLastError());
+   else
+      WriteMonitorStatus("RUNNING");
+
    Print("GoldBot initialized for ", trade_symbol, " / ", EnumToString(InpTimeframe),
          ". Real-account trading is disabled unless explicitly opted into.");
    return INIT_SUCCEEDED;
@@ -94,10 +102,99 @@ int OnInit()
 
 void OnDeinit(const int reason)
 {
+   EventKillTimer();
+   WriteMonitorStatus("DETACHED");
    if(fast_ema_handle != INVALID_HANDLE) IndicatorRelease(fast_ema_handle);
    if(slow_ema_handle != INVALID_HANDLE) IndicatorRelease(slow_ema_handle);
    if(rsi_handle != INVALID_HANDLE) IndicatorRelease(rsi_handle);
    if(atr_handle != INVALID_HANDLE) IndicatorRelease(atr_handle);
+}
+
+void OnTimer()
+{
+   WriteMonitorStatus("RUNNING");
+}
+
+void WriteMonitorStatus(const string instance_state)
+{
+   if(StringLen(monitor_filename) == 0)
+      return;
+
+   if(FileIsExist(monitor_filename, FILE_COMMON) &&
+      !FileDelete(monitor_filename, FILE_COMMON))
+   {
+      Print("Cannot refresh read-only monitor status. Error: ", GetLastError());
+      return;
+   }
+
+   int file = FileOpen(monitor_filename,
+                       FILE_WRITE | FILE_CSV | FILE_COMMON |
+                       FILE_SHARE_READ | FILE_SHARE_WRITE,
+                       ';');
+   if(file == INVALID_HANDLE)
+   {
+      Print("Cannot write read-only monitor status. Error: ", GetLastError());
+      return;
+   }
+
+   int position_count = 0;
+   string position_type = "None";
+   double position_volume = 0.0;
+   double position_open_price = 0.0;
+   double position_profit = 0.0;
+   double position_swap = 0.0;
+   for(int index = PositionsTotal() - 1; index >= 0; --index)
+   {
+      ulong ticket = PositionGetTicket(index);
+      if(ticket == 0)
+         continue;
+      if(PositionGetString(POSITION_SYMBOL) != trade_symbol ||
+         (ulong)PositionGetInteger(POSITION_MAGIC) != InpMagicNumber)
+         continue;
+
+      ++position_count;
+      if(position_count == 1)
+      {
+         ENUM_POSITION_TYPE type =
+            (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
+         position_type = type == POSITION_TYPE_BUY ? "Buy" : "Sell";
+         position_volume = PositionGetDouble(POSITION_VOLUME);
+         position_open_price = PositionGetDouble(POSITION_PRICE_OPEN);
+         position_profit = PositionGetDouble(POSITION_PROFIT);
+         position_swap = PositionGetDouble(POSITION_SWAP);
+      }
+   }
+
+   ENUM_ACCOUNT_TRADE_MODE account_mode =
+      (ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE);
+   string account_mode_name = "Unknown";
+   if(account_mode == ACCOUNT_TRADE_MODE_DEMO)
+      account_mode_name = "Demo";
+   else if(account_mode == ACCOUNT_TRADE_MODE_REAL)
+      account_mode_name = "Real";
+   else if(account_mode == ACCOUNT_TRADE_MODE_CONTEST)
+      account_mode_name = "Contest";
+
+   FileWrite(file,
+             "version", "updated_local", "instance_state", "symbol", "timeframe",
+             "account_mode", "account_currency", "terminal_connected",
+             "terminal_algo_allowed", "account_trading_allowed", "bot_mode_allowed",
+             "position_count", "position_type", "position_volume",
+             "position_open_price", "position_profit", "position_swap");
+   FileWrite(file,
+             "1", TimeToString(TimeLocal(), TIME_DATE | TIME_SECONDS),
+             instance_state, trade_symbol, EnumToString(InpTimeframe),
+             account_mode_name, AccountInfoString(ACCOUNT_CURRENCY),
+             (long)TerminalInfoInteger(TERMINAL_CONNECTED),
+             (long)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED),
+             (long)AccountInfoInteger(ACCOUNT_TRADE_ALLOWED),
+             (long)TradingModeAllowed(), position_count, position_type,
+             DoubleToString(position_volume, 2),
+             DoubleToString(position_open_price,
+                            (int)SymbolInfoInteger(trade_symbol, SYMBOL_DIGITS)),
+             DoubleToString(position_profit, 2),
+             DoubleToString(position_swap, 2));
+   FileClose(file);
 }
 
 bool IsGoldSymbol(const string symbol)

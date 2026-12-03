@@ -10,11 +10,16 @@ A self-contained MetaTrader 5 Expert Advisor project with a VS Code workspace, a
 - `.vscode/` — VS Code build task and MQL5 file associations
 - `scripts/build.ps1` — compile using the MetaEditor installed with MT5
 - `scripts/install.ps1` — copy source into a selected MT5 terminal data folder
+- `scripts/open-monitor.cmd` — open a local, read-only status window
 - `docs/STRATEGY.md` — entry logic and safety behavior
 - `docs/SETUP_VSCODE.md` — Windows, VS Code, and MT5 setup
 - `docs/REFERENCES.md` — public GitHub research and license notes
 
 There are no DLLs, API keys, external Python packages, indicators, or downloaded trading data to install. MT5 and MetaEditor are required to compile and run the Expert Advisor.
+
+## Read-only monitor
+
+After installing and compiling the updated EA, run `scripts/open-monitor.cmd` to see each attached GoldBot instance, its MT5/account permissions, and any open position managed by that instance. The EA writes status-only CSV files to MT5's shared `Common\Files` folder; the monitor only reads those files. It cannot enable Algo Trading, send orders, or manage positions. A "Ready" status means the EA may look for a strategy signal, not that it has an open trade.
 
 ## Strategy defaults
 
